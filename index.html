@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Enhanced Electrical Grid System - Real-time monitoring dashboard for transformers, energy consumption, and wire breakage detection.">
+    <title>Enhanced Electrical Grid System | Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="grid-bg"></div>
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 40 40" fill="none">
+                        <circle cx="20" cy="20" r="18" stroke="url(#logoGrad)" stroke-width="2"/>
+                        <path d="M20 8L14 22H19L17 32L26 18H21L23 8Z" fill="url(#logoGrad)"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="8" y1="8" x2="32" y2="32">
+                                <stop stop-color="#3b82f6"/>
+                                <stop offset="1" stop-color="#6366f1"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span class="logo-title">EGSM</span>
+                    <span class="logo-subtitle">Grid Monitor</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" class="nav-item" data-page="transformers" id="nav-transformers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                <span>Transformers</span>
+            </a>
+            <a href="#" class="nav-item" data-page="energy" id="nav-energy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                <span>Energy Monitor</span>
+            </a>
+            <a href="#" class="nav-item" data-page="wirebreakage" id="nav-wirebreakage">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                <span>Wire Detection</span>
+            </a>
+            <a href="#" class="nav-item" data-page="analytics" id="nav-analytics">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                <span>Analytics</span>
+            </a>
+            <a href="#" class="nav-item" data-page="costestimation" id="nav-costestimation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                <span>Cost Estimation</span>
+            </a>
+            <a href="#" class="nav-item" data-page="smartmeters" id="nav-smartmeters">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                <span>Smart Meters</span>
+            </a>
+            <a href="#" class="nav-item" data-page="alerts" id="nav-alerts">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+                <span>Alerts</span>
+                <span class="nav-badge" id="alertBadge">5</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="system-status">
+                <div class="status-dot online"></div>
+                <span id="syncStatus">System Online</span>
+            </div>
+            <div class="sync-info">
+                <span>Last Synced: <small id="lastSyncTime">Just now</small></span>
+                <button id="syncNowBtn" class="sync-btn" title="Sync manual update">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path></svg>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <div class="page-title">
+                    <h1 id="pageTitle">Dashboard Overview</h1>
+                    <p class="page-subtitle" id="pageSubtitle">Real-time electrical grid monitoring</p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="text" placeholder="Search systems..." id="searchInput">
+                </div>
+                <div class="district-selector-container">
+                    <select id="districtSelector" class="district-select">
+                        <option value="central">Central Station</option>
+                        <option value="north">North District</option>
+                        <option value="south">South District</option>
+                        <option value="east">East District</option>
+                        <option value="west">West District</option>
+                    </select>
+                </div>
+                <div class="topbar-datetime">
+                    <span class="time" id="currentTime">--:--:--</span>
+                    <span class="date" id="currentDate">--- --, ----</span>
+                </div>
+                <div class="notification-bell" id="notificationBell">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+                    <span class="notification-count" id="notifCount">3</span>
+                    <!-- Notification Dropdown -->
+                    <div class="notif-dropdown" id="notifDropdown">
+                        <div class="notif-dropdown-header">
+                            <h4>Notifications</h4>
+                            <button class="notif-clear-btn" id="clearNotifs">Clear All</button>
+                        </div>
+                        <div class="notif-dropdown-list" id="notifList">
+                            <!-- Generated by JS -->
+                        </div>
+                        <div class="notif-dropdown-footer">
+                            <button class="notif-viewall-btn" id="notifViewAll">View All Alerts</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Alert Detail Modal -->
+        <div class="modal-overlay" id="alertDetailModal">
+            <div class="modal-content alert-detail-modal">
+                <button class="modal-close" id="closeAlertModal">&times;</button>
+                <div class="modal-header">
+                    <h2 id="alertModalTitle">Alert Details</h2>
+                    <span class="severity-indicator" id="alertModalSeverity">Critical</span>
+                </div>
+                <div class="modal-body">
+                    <div class="transformer-details-grid">
+                        <div class="detail-item">
+                            <span class="detail-label">Alert ID</span>
+                            <span class="detail-value" id="alertModalId">ALT-001</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Source</span>
+                            <span class="detail-value" id="alertModalSource">T-089</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Time</span>
+                            <span class="detail-value" id="alertModalTime">11:42 AM</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Status</span>
+                            <span class="detail-value" id="alertModalStatus">Active</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Priority</span>
+                            <span class="detail-value" id="alertModalPriority">High</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Assigned To</span>
+                            <span class="detail-value" id="alertModalAssigned">Team Alpha</span>
+                        </div>
+                    </div>
+                    <div class="alert-modal-desc">
+                        <h4>Description</h4>
+                        <p id="alertModalDesc">Transformer T-089 temperature exceeded 95°C threshold.</p>
+                    </div>
+                    <div class="alert-modal-actions">
+                        <button class="action-btn acknowledge-btn" id="alertAcknowledgeBtn">Acknowledge</button>
+                        <button class="action-btn resolve-btn" id="alertResolveBtn">Mark Resolved</button>
+                        <button class="action-btn escalate-btn" id="alertEscalateBtn">Escalate</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div class="page active" id="page-dashboard">
+            <!-- KPI Cards -->
+            <div class="kpi-row">
+                <div class="kpi-card" id="kpi-power">
+                    <div class="kpi-icon power">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Total Power Output</span>
+                        <span class="kpi-value" id="kpiPower">2,847</span>
+                        <span class="kpi-unit">MW</span>
+                    </div>
+                    <div class="kpi-trend up">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+                        <span>+4.2%</span>
+                    </div>
+                    <div class="kpi-spark" id="sparkPower"></div>
+                </div>
+
+                <div class="kpi-card" id="kpi-transformers">
+                    <div class="kpi-icon transformers">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Active Transformers</span>
+                        <span class="kpi-value" id="kpiTransformers">142</span>
+                        <span class="kpi-unit">/ 156 Total</span>
+                    </div>
+                    <div class="kpi-trend up">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+                        <span>91.0%</span>
+                    </div>
+                    <div class="kpi-spark" id="sparkTransformers"></div>
+                </div>
+
+                <div class="kpi-card" id="kpi-efficiency">
+                    <div class="kpi-icon efficiency">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Grid Efficiency</span>
+                        <span class="kpi-value" id="kpiEfficiency">96.8</span>
+                        <span class="kpi-unit">%</span>
+                    </div>
+                    <div class="kpi-trend up">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg>
+                        <span>+1.3%</span>
+                    </div>
+                    <div class="kpi-spark" id="sparkEfficiency"></div>
+                </div>
+
+                <div class="kpi-card alert-card" id="kpi-alerts">
+                    <div class="kpi-icon alerts">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="kpi-info">
+                        <span class="kpi-label">Active Alerts</span>
+                        <span class="kpi-value" id="kpiAlerts">5</span>
+                        <span class="kpi-unit">Critical: 2</span>
+                    </div>
+                    <div class="kpi-trend down">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 18l-9.5-9.5-5 5L1 6"/><path d="M17 18h6v-6"/></svg>
+                        <span>-12%</span>
+                    </div>
+                    <div class="kpi-spark" id="sparkAlerts"></div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Energy Generation vs Consumption</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-range="24h">24H</button>
+                            <button class="chart-btn" data-range="7d">7D</button>
+                            <button class="chart-btn" data-range="30d">30D</button>
+                        </div>
+                    </div>
+                    <canvas id="energyChart" width="800" height="300"></canvas>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot generation"></span> Generation</span>
+                        <span class="legend-item"><span class="legend-dot consumption"></span> Consumption</span>
+                        <span class="legend-item"><span class="legend-dot losses"></span> Losses</span>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Power Distribution</h3>
+                    </div>
+                    <canvas id="distributionChart" width="300" height="300"></canvas>
+                    <div class="distribution-stats">
+                        <div class="dist-stat"><span class="dist-dot residential"></span>Residential <strong>38%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot commercial"></span>Commercial <strong>27%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot industrial"></span>Industrial <strong>25%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot public"></span>Public <strong>10%</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Map & Recent Alerts -->
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Grid Network Topology</h3>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="legend-dot online"></span>Online</span>
+                            <span class="legend-item"><span class="legend-dot warning"></span>Warning</span>
+                            <span class="legend-item"><span class="legend-dot offline"></span>Offline</span>
+                        </div>
+                    </div>
+                    <canvas id="gridMapCanvas" width="800" height="400"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Recent Alerts</h3>
+                        <button class="view-all-btn" id="viewAllAlerts">View All</button>
+                    </div>
+                    <div class="alerts-list" id="recentAlertsList">
+                        <!-- Alerts generated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transformers Page -->
+        <div class="page" id="page-transformers">
+            <div class="transformer-overview">
+                <div class="transformer-stats-row">
+                    <div class="t-stat-card">
+                        <div class="t-stat-icon online-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <div class="t-stat-info">
+                            <span class="t-stat-value" id="tOnline">142</span>
+                            <span class="t-stat-label">Online</span>
+                        </div>
+                    </div>
+                    <div class="t-stat-card">
+                        <div class="t-stat-icon warning-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <div class="t-stat-info">
+                            <span class="t-stat-value" id="tWarning">9</span>
+                            <span class="t-stat-label">Warning</span>
+                        </div>
+                    </div>
+                    <div class="t-stat-card">
+                        <div class="t-stat-icon offline-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                        </div>
+                        <div class="t-stat-info">
+                            <span class="t-stat-value" id="tOffline">5</span>
+                            <span class="t-stat-label">Offline</span>
+                        </div>
+                    </div>
+                    <div class="t-stat-card">
+                        <div class="t-stat-icon maintenance-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                        </div>
+                        <div class="t-stat-info">
+                            <span class="t-stat-value" id="tMaintenance">3</span>
+                            <span class="t-stat-label">Maintenance</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transformer-grid" id="transformerGrid">
+                <!-- Generated by JS -->
+            </div>
+
+            <!-- Transformer Detail Modal -->
+            <div class="modal-overlay" id="transformerModal">
+                <div class="modal-content transformer-detail">
+                    <button class="modal-close" id="closeTransformerModal">&times;</button>
+                    <div class="modal-header">
+                        <h2 id="modalTransformerName">Transformer T-001</h2>
+                        <span class="status-badge" id="modalTransformerStatus">Online</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="gauges-row">
+                            <div class="gauge-container">
+                                <canvas id="gaugeTemp" width="160" height="160"></canvas>
+                                <div class="gauge-label">Temperature</div>
+                                <div class="gauge-value" id="gaugeValTemp">72°C</div>
+                            </div>
+                            <div class="gauge-container">
+                                <canvas id="gaugeLoad" width="160" height="160"></canvas>
+                                <div class="gauge-label">Load</div>
+                                <div class="gauge-value" id="gaugeValLoad">68%</div>
+                            </div>
+                            <div class="gauge-container">
+                                <canvas id="gaugeOil" width="160" height="160"></canvas>
+                                <div class="gauge-label">Oil Level</div>
+                                <div class="gauge-value" id="gaugeValOil">85%</div>
+                            </div>
+                            <div class="gauge-container">
+                                <canvas id="gaugeVoltage" width="160" height="160"></canvas>
+                                <div class="gauge-label">Voltage</div>
+                                <div class="gauge-value" id="gaugeValVoltage">98%</div>
+                            </div>
+                        </div>
+                        <div class="transformer-details-grid">
+                            <div class="detail-item">
+                                <span class="detail-label">Location</span>
+                                <span class="detail-value" id="modalTLocation">Zone A - Sector 3</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Capacity</span>
+                                <span class="detail-value" id="modalTCapacity">500 MVA</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Voltage Rating</span>
+                                <span class="detail-value" id="modalTVoltage">220/66 kV</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Last Maintenance</span>
+                                <span class="detail-value" id="modalTMaintenance">2026-02-15</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Uptime</span>
+                                <span class="detail-value" id="modalTUptime">99.7%</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Cooling System</span>
+                                <span class="detail-value" id="modalTCooling">ONAN/ONAF</span>
+                            </div>
+                        </div>
+                        <div class="chart-card modal-chart">
+                            <div class="chart-header"><h3>Temperature History (24h)</h3></div>
+                            <canvas id="transformerTempChart" width="600" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Energy Monitor Page -->
+        <div class="page" id="page-energy">
+            <div class="energy-overview-row">
+                <div class="energy-stat-card">
+                    <div class="energy-icon generation-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    </div>
+                    <div class="energy-stat-info">
+                        <span class="energy-stat-label">Total Generation</span>
+                        <span class="energy-stat-value">3,245 <small>MW</small></span>
+                    </div>
+                    <div class="energy-trend up">↑ 5.2%</div>
+                </div>
+                <div class="energy-stat-card">
+                    <div class="energy-icon consumption-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    </div>
+                    <div class="energy-stat-info">
+                        <span class="energy-stat-label">Total Consumption</span>
+                        <span class="energy-stat-value">2,847 <small>MW</small></span>
+                    </div>
+                    <div class="energy-trend up">↑ 3.8%</div>
+                </div>
+                <div class="energy-stat-card">
+                    <div class="energy-icon surplus-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </div>
+                    <div class="energy-stat-info">
+                        <span class="energy-stat-label">Surplus Energy</span>
+                        <span class="energy-stat-value">398 <small>MW</small></span>
+                    </div>
+                    <div class="energy-trend up">↑ 12.1%</div>
+                </div>
+                <div class="energy-stat-card">
+                    <div class="energy-icon loss-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    </div>
+                    <div class="energy-stat-info">
+                        <span class="energy-stat-label">Transmission Loss</span>
+                        <span class="energy-stat-value">3.2 <small>%</small></span>
+                    </div>
+                    <div class="energy-trend down">↓ 0.4%</div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Real-time Power Flow</h3>
+                    </div>
+                    <canvas id="realtimePowerChart" width="800" height="350"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Energy Sources Mix</h3>
+                    </div>
+                    <canvas id="energySourcesChart" width="300" height="300"></canvas>
+                    <div class="distribution-stats">
+                        <div class="dist-stat"><span class="dist-dot solar"></span>Solar <strong>32%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot wind"></span>Wind <strong>24%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot hydro"></span>Hydro <strong>18%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot thermal"></span>Thermal <strong>16%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot nuclear"></span>Nuclear <strong>10%</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Peak Demand Analysis</h3></div>
+                    <canvas id="peakDemandChart" width="400" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Voltage Stability Index</h3></div>
+                    <canvas id="voltageStabilityChart" width="400" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Frequency Analysis</h3></div>
+                    <canvas id="frequencyChart" width="400" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wire Breakage Detection Page -->
+        <div class="page" id="page-wirebreakage">
+            <div class="wire-overview-row">
+                <div class="wire-stat-card safe">
+                    <div class="wire-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div class="wire-stat-content">
+                        <span class="wire-stat-value" id="wireSafe">1,247</span>
+                        <span class="wire-stat-label">Lines Healthy</span>
+                    </div>
+                </div>
+                <div class="wire-stat-card warning">
+                    <div class="wire-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="wire-stat-content">
+                        <span class="wire-stat-value" id="wireWarning">23</span>
+                        <span class="wire-stat-label">Lines Degraded</span>
+                    </div>
+                </div>
+                <div class="wire-stat-card danger">
+                    <div class="wire-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    </div>
+                    <div class="wire-stat-content">
+                        <span class="wire-stat-value" id="wireBroken">4</span>
+                        <span class="wire-stat-label">Lines Broken</span>
+                    </div>
+                </div>
+                <div class="wire-stat-card info">
+                    <div class="wire-stat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4"/></svg>
+                    </div>
+                    <div class="wire-stat-content">
+                        <span class="wire-stat-value" id="wireRepair">7</span>
+                        <span class="wire-stat-label">Under Repair</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Wire Fault Detection Map</h3>
+                        <div class="map-legend">
+                            <span class="legend-item"><span class="legend-dot online"></span>Healthy</span>
+                            <span class="legend-item"><span class="legend-dot warning"></span>Degraded</span>
+                            <span class="legend-item"><span class="legend-dot offline"></span>Broken</span>
+                        </div>
+                    </div>
+                    <canvas id="wireFaultMap" width="800" height="400"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Detection Events (24h)</h3>
+                    </div>
+                    <div class="detection-timeline" id="detectionTimeline">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Wire Stress Analysis</h3>
+                    </div>
+                    <canvas id="wireStressChart" width="800" height="300"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Fault Type Distribution</h3>
+                    </div>
+                    <canvas id="faultTypeChart" width="300" height="300"></canvas>
+                    <div class="distribution-stats">
+                        <div class="dist-stat"><span class="dist-dot" style="background:#ff4757"></span>Physical Break <strong>35%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot" style="background:#ffa502"></span>Insulation Fail <strong>28%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot" style="background:#2ed573"></span>Overload <strong>22%</strong></div>
+                        <div class="dist-stat"><span class="dist-dot" style="background:#1e90ff"></span>Weather Damage <strong>15%</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Page -->
+        <div class="page" id="page-analytics">
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Monthly Energy Trends</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active">Generation</button>
+                            <button class="chart-btn">Consumption</button>
+                            <button class="chart-btn">Efficiency</button>
+                        </div>
+                    </div>
+                    <canvas id="monthlyTrendChart" width="800" height="350"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header"><h3>System Health Score</h3></div>
+                    <div class="health-score-container">
+                        <canvas id="healthScoreGauge" width="250" height="250"></canvas>
+                        <div class="health-score-info">
+                            <span class="health-score-value">94</span>
+                            <span class="health-score-label">Excellent</span>
+                        </div>
+                    </div>
+                    <div class="health-breakdown">
+                        <div class="health-item">
+                            <span>Transformer Health</span>
+                            <div class="health-bar"><div class="health-fill" style="width: 96%; background: linear-gradient(90deg, #00d4ff, #7b2ff7)"></div></div>
+                            <span>96%</span>
+                        </div>
+                        <div class="health-item">
+                            <span>Wire Integrity</span>
+                            <div class="health-bar"><div class="health-fill" style="width: 91%; background: linear-gradient(90deg, #2ed573, #17c0eb)"></div></div>
+                            <span>91%</span>
+                        </div>
+                        <div class="health-item">
+                            <span>Power Quality</span>
+                            <div class="health-bar"><div class="health-fill" style="width: 98%; background: linear-gradient(90deg, #ffa502, #ff6348)"></div></div>
+                            <span>98%</span>
+                        </div>
+                        <div class="health-item">
+                            <span>Grid Stability</span>
+                            <div class="health-bar"><div class="health-fill" style="width: 93%; background: linear-gradient(90deg, #ff4757, #ff6b81)"></div></div>
+                            <span>93%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-row three-col">
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Uptime Statistics</h3></div>
+                    <canvas id="uptimeChart" width="350" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Cost Analysis</h3></div>
+                    <canvas id="costChart" width="350" height="250"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header"><h3>Carbon Emissions</h3></div>
+                    <canvas id="carbonChart" width="350" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cost Estimation Page -->
+        <div class="page" id="page-costestimation">
+            <!-- Overview KPI Cards -->
+            <div class="cost-overview-row">
+                <div class="cost-kpi-card" id="cost-kpi-total">
+                    <div class="cost-kpi-icon total-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Estimated Monthly Bill</span>
+                        <span class="cost-kpi-value" id="costTotalBill">$0</span>
+                    </div>
+                    <div class="cost-kpi-trend up">↓ 3.2% vs last month</div>
+                </div>
+                <div class="cost-kpi-card" id="cost-kpi-daily">
+                    <div class="cost-kpi-icon daily-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Avg Daily Cost</span>
+                        <span class="cost-kpi-value" id="costDailyAvg">$0</span>
+                    </div>
+                    <div class="cost-kpi-trend up">↓ 1.8% vs last month</div>
+                </div>
+                <div class="cost-kpi-card" id="cost-kpi-peak">
+                    <div class="cost-kpi-icon peak-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Peak Hour Charges</span>
+                        <span class="cost-kpi-value" id="costPeakCharges">$0</span>
+                    </div>
+                    <div class="cost-kpi-trend down">↑ 5.1% vs last month</div>
+                </div>
+                <div class="cost-kpi-card" id="cost-kpi-projected">
+                    <div class="cost-kpi-icon projected-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Projected Next Month</span>
+                        <span class="cost-kpi-value" id="costProjected">$0</span>
+                    </div>
+                    <div class="cost-kpi-trend neutral">Based on current trend</div>
+                </div>
+            </div>
+
+            <!-- Tariff Rate & Cost Trend -->
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Monthly Cost Trend (12 Months)</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-cost-view="total">Total</button>
+                            <button class="chart-btn" data-cost-view="sector">By Sector</button>
+                            <button class="chart-btn" data-cost-view="tariff">By Tariff</button>
+                        </div>
+                    </div>
+                    <canvas id="costTrendChart" width="800" height="350"></canvas>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#00d4ff"></span> Total Cost</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#2ed573"></span> Off-Peak</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ff4757"></span> Peak</span>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Cost by Sector</h3>
+                    </div>
+                    <canvas id="costSectorChart" width="300" height="300"></canvas>
+                    <div class="distribution-stats" id="costSectorStats">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tariff Table & Bill Breakdown -->
+            <div class="charts-row">
+                <div class="chart-card wide">
+                    <div class="chart-header">
+                        <h3>Electricity Tariff Slabs</h3>
+                        <button class="view-all-btn" id="editTariffBtn">Edit Rates</button>
+                    </div>
+                    <div class="tariff-table-container">
+                        <table class="tariff-table" id="tariffTable">
+                            <thead>
+                                <tr>
+                                    <th>Slab</th>
+                                    <th>Units Range (kWh)</th>
+                                    <th>Rate ($/kWh)</th>
+                                    <th>Your Usage (kWh)</th>
+                                    <th>Slab Cost</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tariffTableBody">
+                                <!-- Generated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Monthly Bill Summary</h3>
+                    </div>
+                    <div class="bill-summary" id="billSummary">
+                        <!-- Generated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consumption Breakdown Table -->
+            <div class="charts-row" style="grid-template-columns: 1fr;">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Sector-wise Monthly Cost Breakdown</h3>
+                        <div class="chart-controls">
+                            <button class="chart-btn active" data-cost-month="current">This Month</button>
+                            <button class="chart-btn" data-cost-month="last">Last Month</button>
+                            <button class="chart-btn" data-cost-month="quarter">Quarterly</button>
+                        </div>
+                    </div>
+                    <div class="cost-breakdown-table-container">
+                        <table class="alerts-table" id="costBreakdownTable">
+                            <thead>
+                                <tr>
+                                    <th>Sector</th>
+                                    <th>Consumption (kWh)</th>
+                                    <th>Peak Usage</th>
+                                    <th>Off-Peak Usage</th>
+                                    <th>Rate Applied</th>
+                                    <th>Total Cost</th>
+                                    <th>% of Bill</th>
+                                </tr>
+                            </thead>
+                            <tbody id="costBreakdownBody">
+                                <!-- Generated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- Smart Meters Page -->
+        <div class="page" id="page-smartmeters">
+            <!-- Meter Overview KPIs -->
+            <div class="cost-overview-row">
+                <div class="cost-kpi-card" style="cursor:default">
+                    <div class="cost-kpi-icon" style="background:rgba(46, 213, 115, 0.12);color:var(--accent-tertiary)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Active Meters</span>
+                        <span class="cost-kpi-value" id="metersActive" style="background:var(--gradient-success);-webkit-background-clip:text;background-clip:text">0</span>
+                    </div>
+                </div>
+                <div class="cost-kpi-card" style="cursor:default">
+                    <div class="cost-kpi-icon" style="background:rgba(0, 212, 255, 0.12);color:var(--accent-primary)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Total Real-time Demand</span>
+                        <span class="cost-kpi-value" id="metersDemand">0 <small style="font-size:14px;color:var(--text-secondary)">kW</small></span>
+                    </div>
+                </div>
+                <div class="cost-kpi-card" style="cursor:default">
+                    <div class="cost-kpi-icon" style="background:rgba(255, 165, 2, 0.12);color:var(--accent-warning)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Anomalies Detected</span>
+                        <span class="cost-kpi-value" id="metersAnomalies" style="background:var(--gradient-warning);-webkit-background-clip:text;background-clip:text">0</span>
+                    </div>
+                </div>
+                <div class="cost-kpi-card" style="cursor:default">
+                    <div class="cost-kpi-icon" style="background:rgba(255, 71, 87, 0.12);color:var(--accent-danger)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    </div>
+                    <div class="cost-kpi-info">
+                        <span class="cost-kpi-label">Offline Meters</span>
+                        <span class="cost-kpi-value" id="metersOffline" style="background:var(--gradient-danger);-webkit-background-clip:text;background-clip:text">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar and Meters Grid -->
+            <div class="alerts-toolbar">
+                <div class="filter-group">
+                    <button class="filter-btn active" data-meter-filter="all">All Sectors</button>
+                    <button class="filter-btn" data-meter-filter="residential">Residential</button>
+                    <button class="filter-btn" data-meter-filter="commercial">Commercial</button>
+                    <button class="filter-btn" data-meter-filter="industrial">Industrial</button>
+                </div>
+                <div class="alerts-search">
+                    <input type="text" placeholder="Search customer ID or address..." id="meterSearchInput">
+                </div>
+            </div>
+
+            <div class="transformer-grid" id="smartMetersGrid">
+                <!-- Generated by JS -->
+            </div>
+            
+            <!-- Meter Detail Modal -->
+            <div class="modal-overlay" id="meterDetailModal">
+                <div class="modal-content">
+                    <button class="modal-close" id="closeMeterModal">&times;</button>
+                    <div class="modal-header">
+                        <h2 id="modalMeterId">Meter SM-001</h2>
+                        <span class="status-badge" id="modalMeterStatus">Online</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="transformer-details-grid" style="grid-template-columns: repeat(4, 1fr);">
+                            <div class="detail-item">
+                                <span class="detail-label">Customer Name</span>
+                                <span class="detail-value" id="modalMeterCustomer">John Doe</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Address</span>
+                                <span class="detail-value" id="modalMeterAddress">123 Street</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Sector</span>
+                                <span class="detail-value" id="modalMeterSector">Residential</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Tariff Plan</span>
+                                <span class="detail-value" id="modalMeterTariff">Standard</span>
+                            </div>
+                        </div>
+                        
+                        <div class="gauges-row" style="grid-template-columns: repeat(3, 1fr);">
+                            <div class="gauge-container">
+                                <canvas id="gaugeMeterCurrent" width="160" height="160"></canvas>
+                                <div class="gauge-label">Current Draw (Amps)</div>
+                                <div class="gauge-value" id="gaugeValMeterCurrent">0 A</div>
+                            </div>
+                            <div class="gauge-container">
+                                <canvas id="gaugeMeterVoltage" width="160" height="160"></canvas>
+                                <div class="gauge-label">Voltage (V)</div>
+                                <div class="gauge-value" id="gaugeValMeterVoltage">230 V</div>
+                            </div>
+                            <div class="gauge-container">
+                                <canvas id="gaugeMeterPowerF" width="160" height="160"></canvas>
+                                <div class="gauge-label">Power Factor</div>
+                                <div class="gauge-value" id="gaugeValMeterPowerF">0.95</div>
+                            </div>
+                        </div>
+
+                        <div class="charts-row">
+                            <div class="chart-card wide">
+                                <div class="chart-header">
+                                    <h3>Daily Consumption Profile (24h)</h3>
+                                </div>
+                                <canvas id="meterDailyProfileChart" width="600" height="200"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts Page -->
+        <div class="page" id="page-alerts">
+            <div class="alerts-toolbar">
+                <div class="filter-group">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="critical">Critical</button>
+                    <button class="filter-btn" data-filter="warning">Warning</button>
+                    <button class="filter-btn" data-filter="info">Info</button>
+                </div>
+                <div class="alerts-search">
+                    <input type="text" placeholder="Search alerts..." id="alertSearchInput">
+                </div>
+            </div>
+            <div class="alerts-table-container">
+                <table class="alerts-table" id="alertsTable">
+                    <thead>
+                        <tr>
+                            <th>Severity</th>
+                            <th>Alert ID</th>
+                            <th>Description</th>
+                            <th>Source</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsTableBody">
+                        <!-- Generated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    
+    <script src="app.js"></script>
+</body>
+</html>
